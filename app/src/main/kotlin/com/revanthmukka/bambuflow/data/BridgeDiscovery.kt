@@ -15,6 +15,8 @@ import kotlin.coroutines.resume
 object BridgeDiscovery {
     private const val PREFS = "bridge"
     private const val KEY_URL = "url"
+    private const val KEY_LAST = "last_good"
+    private const val KEY_TAILSCALE = "tailscale"
     const val EMULATOR_URL = "http://10.0.2.2:8770"
 
     fun savedUrl(context: Context): String? =
@@ -23,6 +25,25 @@ object BridgeDiscovery {
     fun saveUrl(context: Context, url: String?) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply {
             if (url.isNullOrBlank()) remove(KEY_URL) else putString(KEY_URL, normalize(url))
+        }.apply()
+    }
+
+    /** Addresses to try, best first: typed in Settings, last one that worked, the Mac's Tailscale address, the emulator host. */
+    fun candidates(context: Context): List<String> {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return listOfNotNull(
+            p.getString(KEY_URL, null),
+            p.getString(KEY_LAST, null),
+            p.getString(KEY_TAILSCALE, null),
+            EMULATOR_URL.takeIf { isEmulator },
+        ).distinct()
+    }
+
+    /** Remembers a working address and the Mac's Tailscale IP so the Mac is found again away from home. */
+    fun remember(context: Context, url: String, tailscaleIp: String?) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply {
+            putString(KEY_LAST, normalize(url))
+            if (!tailscaleIp.isNullOrBlank()) putString(KEY_TAILSCALE, normalize(tailscaleIp))
         }.apply()
     }
 

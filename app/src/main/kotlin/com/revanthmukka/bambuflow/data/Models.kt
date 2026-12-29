@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 // Payloads of the BambuFlow Mac bridge (same API the iPhone app uses). Unknown fields are ignored.
 
 @Serializable
-data class Health(val ok: Boolean = false, val version: String? = null)
+data class Health(val status: String = "", val version: String? = null, val tailscale_ip: String? = null)
 
 @Serializable
 data class Device(

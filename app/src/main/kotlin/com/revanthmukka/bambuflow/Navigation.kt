@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.PersonOutline
+import com.revanthmukka.bambuflow.ui.AccountDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -162,11 +165,18 @@ private fun AppScaffold(
                     navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
                     actions = {
                         Text(
-                            when (state.connection) { Connection.Connected -> "Mac connected"; Connection.Searching -> "Finding your Mac…"; Connection.Offline -> "Mac offline" },
+                            when (state.connection) {
+                                Connection.Connected -> "Mac connected"
+                                Connection.Searching -> "Finding your Mac…"
+                                Connection.Offline -> if (state.account != null) "Bambu Cloud" else "Mac not found"
+                            },
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (state.connection == Connection.Offline) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        IconButton(onClick = { showSettings = true }) { Icon(Icons.Rounded.Settings, "Bridge settings") }
+                        IconButton(onClick = { vm.showAccount(true) }) {
+                            Icon(if (state.account != null) Icons.Rounded.AccountCircle else Icons.Rounded.PersonOutline, "Bambu Lab account")
+                        }
+                        IconButton(onClick = { showSettings = true }) { Icon(Icons.Rounded.Settings, "Settings") }
                     },
                 )
                 if (state.busy != null) {
@@ -181,6 +191,7 @@ private fun AppScaffold(
         Box(Modifier.fillMaxSize().padding(pad)) { content(Modifier.fillMaxSize()) }
     }
     if (showSettings) BridgeDialog(state, vm, onDismiss = { showSettings = false }, onSave = { url -> showSettings = false; if (url.trim() != state.bridgeUrl) vm.connect(url) })
+    if (state.showAccount) AccountDialog(state, vm)
 }
 
 @Composable
@@ -192,9 +203,13 @@ private fun BridgeDialog(state: AppState, vm: AppViewModel, onDismiss: () -> Uni
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text("Mac bridge", style = MaterialTheme.typography.titleSmall)
-                Text("BambuFlow on the Mac does the slicing and printing. It's found automatically on your Wi-Fi; type its address to use Tailscale or another network.",
+                Text("BambuFlow on the Mac opens, slices and prints models. It's found automatically on your Wi-Fi and over Tailscale once it's been seen; type its address to use another network.",
                     style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(url, { url = it }, label = { Text("Address") }, singleLine = true)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Bambu Lab account", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                    TextButton(onClick = { vm.showAccount(true) }) { Text(state.account ?: "Sign in") }
+                }
                 Text("Theme", style = MaterialTheme.typography.titleSmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ThemeMode.entries.forEach { m -> FilterChip(selected = state.theme == m, onClick = { vm.setTheme(m) }, label = { Text(m.label) }) }

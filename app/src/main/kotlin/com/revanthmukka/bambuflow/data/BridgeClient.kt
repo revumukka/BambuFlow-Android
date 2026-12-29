@@ -35,8 +35,8 @@ class BridgeClient(baseUrl: String) {
 
     fun url(path: String): String = baseUrl + path
 
-    private suspend fun call(path: String, body: JsonObject? = null): String = withContext(Dispatchers.IO) {
-        val builder = Request.Builder().url(url(path))
+    private suspend fun call(path: String, body: JsonObject? = null, base: String = baseUrl): String = withContext(Dispatchers.IO) {
+        val builder = Request.Builder().url(base + path)
         if (body != null) builder.post(body.toString().toRequestBody(jsonType))
         http.newCall(builder.build()).execute().use { resp ->
             val text = resp.body.string()
@@ -51,7 +51,8 @@ class BridgeClient(baseUrl: String) {
     private suspend inline fun <reified T> get(path: String): T = json.decodeFromString(call(path))
     private suspend inline fun <reified T> post(path: String, body: JsonObject): T = json.decodeFromString(call(path, body))
 
-    suspend fun health(): Health = get("/api/health")
+    /** Health of a bridge at [base] without switching to it, so several addresses can be tried at once. */
+    suspend fun healthAt(base: String): Health = json.decodeFromString(Health.serializer(), call("/api/health", base = base.trimEnd('/')))
     suspend fun devices(): DevicesResponse = get("/api/cloud/devices")
     suspend fun status(devId: String): PrinterStatus = get("/api/cloud/device/$devId/status")
     suspend fun library(): LibraryResponse = get("/api/cloud/library")

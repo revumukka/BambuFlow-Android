@@ -2,10 +2,11 @@
 
 **Watch, prepare and print on your Bambu Lab printer from your phone.**
 
-BambuFlow pairs with the BambuFlow bridge on your Mac. The Mac does the heavy work (slicing with Bambu Studio, color handling, AI model generation); the phone shows your printer and sends jobs.
+Sign in with your Bambu Lab account (the one from Bambu Handy or MakerWorld) to see your printer, AMS and print history from anywhere. For opening, slicing and AI model generation, BambuFlow pairs with the BambuFlow bridge on your Mac, which runs Bambu Studio.
 
 ## What you get
 
+- **Bambu Lab sign-in**: live status over Bambu Cloud, no Mac needed. Password, emailed code (Google/Apple sign-ups) and two-step verification; the token is Keystore-encrypted.
 - **Printer at a glance**: job progress, layers, time left, nozzle and bed temperatures, chamber camera and light, pause and resume.
 - **Your real AMS colors**: every tray's synced color, material and remaining filament.
 - **Models from anywhere**: paste a MakerWorld link, reopen a recent print, or import a `.3mf` / `.stl` from Files. Colored 3MFs with more than four colors are split into plates of four.
@@ -18,7 +19,7 @@ BambuFlow pairs with the BambuFlow bridge on your Mac. The Mac does the heavy wo
 
 ## Install
 
-Download `bambuflow-x.y.z.apk` from [Releases](../../releases/latest). Needs Android 10+ and the BambuFlow bridge running on a Mac on the same Wi-Fi (or reachable over Tailscale; type its address in Settings).
+Download `bambuflow-x.y.z.apk` from [Releases](../../releases/latest). Needs Android 10+. Sign in with your Bambu Lab account for the printer and library; for opening, slicing and printing models, run the BambuFlow bridge on a Mac on the same Wi-Fi or Tailscale (found automatically, or type its address in Settings).
 
 ## Build
 
@@ -36,9 +37,13 @@ Download `bambuflow-x.y.z.apk` from [Releases](../../releases/latest). Needs And
 | `ui/ModelsScreen.kt` | MakerWorld lookup, Files import, recent prints |
 | `ui/ModelScreen.kt` | 3D preview (SceneView/Filament), slice and print |
 | `ui/CreateScreen.kt` | Photo to 3D |
+| `ui/AccountDialog.kt` | Bambu Lab sign-in |
 | `ui/AppViewModel.kt` | App state, polling, jobs |
+| `data/BambuCloud.kt` | Bambu Lab account API: sign-in, printers, print history, MakerWorld |
+| `data/CloudMqtt.kt` | Live printer status and commands over Bambu Cloud MQTT |
+| `data/SecureStore.kt` | Keystore-encrypted token storage |
 | `data/BridgeClient.kt` | HTTP client for the Mac bridge |
-| `data/BridgeDiscovery.kt` | Finds the bridge over Bonjour (`_bambuflow._tcp`) |
+| `data/BridgeDiscovery.kt` | Finds the bridge: saved, last-good and Tailscale addresses, then Bonjour (`_bambuflow._tcp`) |
 | `data/Updater.kt` | Self-update from GitHub Releases |
 
 ## License

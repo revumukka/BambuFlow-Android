@@ -48,8 +48,9 @@ fun PrinterScreen(state: AppState, vm: AppViewModel, modifier: Modifier = Modifi
         // Unfolded / tablet: camera and job on the left, temperatures and AMS on the right.
         Row(modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (state.account == null) SignInCard(vm)
                 CameraCard(state, vm)
-                if (st != null) JobCard(st, vm) else Placeholder(if (state.device == null) "No printer on your Bambu account yet." else "Reading printer status…")
+                if (st != null) JobCard(st, vm) else Placeholder(placeholderText(state))
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (st != null) { TempsCard(st); AmsCard(st) }
@@ -58,8 +59,9 @@ fun PrinterScreen(state: AppState, vm: AppViewModel, modifier: Modifier = Modifi
         return
     }
     LazyColumn(modifier, contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (state.account == null) item { SignInCard(vm) }
         item { CameraCard(state, vm) }
-        item { if (st != null) JobCard(st, vm) else Placeholder(if (state.device == null) "No printer on your Bambu account yet." else "Reading printer status…") }
+        item { if (st != null) JobCard(st, vm) else Placeholder(placeholderText(state)) }
         if (st != null) {
             item { TempsCard(st) }
             item { AmsCard(st) }
@@ -72,13 +74,32 @@ private fun Placeholder(text: String) {
     Card(Modifier.fillMaxWidth()) { Text(text, Modifier.padding(20.dp), style = MaterialTheme.typography.bodyMedium) }
 }
 
+private fun placeholderText(state: AppState) = when {
+    state.device != null -> "Reading printer status…"
+    state.account == null && state.connection != Connection.Connected -> "Sign in, or start BambuFlow on your Mac, to see your printer."
+    state.connection == Connection.Searching && state.account == null -> "Looking for your printer…"
+    else -> "No printer on your Bambu account yet."
+}
+
+@Composable
+private fun SignInCard(vm: AppViewModel) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Sign in to Bambu Lab", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("See your printer, AMS and print history anywhere, even when the Mac is off. Uses your Bambu Handy / MakerWorld account.",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FilledTonalButton(onClick = { vm.showAccount(true) }) { Text("Sign in") }
+        }
+    }
+}
+
 @Composable
 private fun CameraCard(state: AppState, vm: AppViewModel) {
     val dev = state.device ?: return
     var failed by remember(dev.dev_id) { mutableStateOf(false) }
     Card(Modifier.fillMaxWidth()) {
         Column {
-            if (!failed) {
+            if (!failed && state.connection == Connection.Connected) {
                 SubcomposeAsyncImage(
                     model = vm.bridge.cameraSnapshotUrl(dev.dev_id) + "?t=" + (state.cameraTick / 4000),
                     contentDescription = "Chamber camera",
@@ -90,7 +111,8 @@ private fun CameraCard(state: AppState, vm: AppViewModel) {
                 Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.VideocamOff, contentDescription = null)
                     Spacer(Modifier.width(12.dp))
-                    Text("Camera isn't available. Turn on LAN Only Liveview on the printer to see it here.", style = MaterialTheme.typography.bodyMedium)
+                    Text(if (state.connection == Connection.Connected) "Camera isn't available. Turn on LAN Only Liveview on the printer to see it here."
+                        else "The camera streams through BambuFlow on your Mac at home.", style = MaterialTheme.typography.bodyMedium)
                 }
             }
             ListItem(
